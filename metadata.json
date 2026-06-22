@@ -1,0 +1,6 @@
+{
+  "name": "FitVibes Gym",
+  "description": "Premium luxury gym website for FitVibes Gym in Kalwa, Thane. Train with professional BodyShape equipment, expert trainers, and achieve real transformation results.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
