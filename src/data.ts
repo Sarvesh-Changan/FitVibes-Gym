@@ -91,6 +91,18 @@ export interface EquipmentFeature {
 
 export const PREMIUM_EQUIPMENT: EquipmentFeature[] = [
   {
+    title: "Premium Cardio Zone with BodyShape Treadmills",
+    description: "Our cardio sanctuary features an immaculate row of high-tech black BodyShape treadmills facing a glossy mirrored wall, enhanced by warm, stylish LED under-mirror amber light strips and pristine, active cooling.",
+    benefits: [
+      "Ergonomic shock-absorption to minimize joint impact",
+      "Interactive status feeds and direct heart-rate monitors",
+      "Pristine-grade ventilation and active cooling systems",
+      "Side safety panels and robust emergency-stop systems",
+    ],
+    image: "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&q=80&w=1200",
+    badge: "CARDIO ZONE",
+  },
+  {
     title: "Professional-Grade BodyShape Strength Range",
     description: "The crown jewel of FitVibes. Every system is ergonomically contour-mapped to match human body joint axes precisely.",
     benefits: [
@@ -99,20 +111,8 @@ export const PREMIUM_EQUIPMENT: EquipmentFeature[] = [
       "Minimized shear-force on ligaments for maximum safety",
       "Perfect load progression matching real strength curves",
     ],
-    image: "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&q=80&w=1200",
-    badge: "BIOMECHANICS",
-  },
-  {
-    title: "Pure High-Efficiency Hypertrophy Setups",
-    description: "For bodybuilding, powerlifting and sculpting. Experience isolated targeted chest, back, and lower body absolute load execution.",
-    benefits: [
-      "Rigid construction to easily handle maximum loads",
-      "Adjustable starting positions tailored for custom heights",
-      "Superb upholstery and high-friction grip handles",
-      "Unmatched movement safety triggers during failure",
-    ],
     image: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&q=80&w=1200",
-    badge: "HYPERTROPHY",
+    badge: "BIOMECHANICS",
   },
 ];
 
@@ -242,7 +242,7 @@ export const GALLERY_PHOTOS = [
   },
   {
     id: 3,
-    title: "BodyShape Dynamic Chest Press",
+    title: "BodyShape Premium Treadmills",
     category: "BodyShape",
     image: "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&q=80&w=800",
   },
@@ -260,9 +260,9 @@ export const GALLERY_PHOTOS = [
   },
   {
     id: 6,
-    title: "Hyperbolic Agility Platform",
+    title: "Certified Strength Coaches",
     category: "Atmosphere",
-    image: "https://images.unsplash.com/photo-1517963879433-6ad2b056d712?auto=format&fit=crop&q=80&w=800",
+    image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&q=80&w=800",
   },
 ];
 
@@ -297,7 +297,7 @@ export const TRANSFORMATIONS: TransformationItem[] = [
     weightAfter: "75 kg",
     goalAchieved: "Hypertrophy & Heavy Bulk",
     beforeImage: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=600", // Lean tall profile
-    afterImage: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=600", // Broad athletic profile
+    afterImage: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=600", // Muscular trainer in blue activewear in front of mirror
   },
   {
     id: "trans_3",
@@ -325,7 +325,7 @@ export const TESTIMONIALS = [
     name: "Saurabh Mhatre",
     rating: 5,
     text: "Transformed myself in 6 months from 84kg to 71kg under the dedicated coaching blueprint. The workout atmosphere is intense and highly motivational. The WhatsApp enquiry was fast to respond, and fees are very affordable for this layout.",
-    photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=150",
+    photo: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=150",
     role: "Elite Member",
   },
   {
@@ -341,7 +341,35 @@ export const TESTIMONIALS = [
     name: "Karan Johar",
     rating: 5,
     text: "Best gym near Kalwa Station Road. Superb location, friendly trainer, and highly precise machines. The 12-Month plan is a total steal, with free personal training. I highly recommend FitVibes!",
-    photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150",
+    photo: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&q=80&w=150",
     role: "Strength Trainer Enthusiast",
+  },
+];
+
+export interface CoachProfile {
+  name: string;
+  role: string;
+  specialization: string;
+  experience: string;
+  image: string;
+  bio: string;
+}
+
+export const GYM_COACHES: CoachProfile[] = [
+  {
+    name: "Trainer Suraj Mhatre",
+    role: "Head Biomechanics & Strength Coach",
+    specialization: "Hypertrophy Programming, Macronutrient Customization",
+    experience: "7+ Years Certified",
+    image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&q=80&w=600", // Smiling coach in black polo shirt with crossed arms in front of hex dumbbells
+    bio: "Suraj is a certified biomechanics specialist who guides athletes with targeted mechanical load configurations on our premium BodyShape lines.",
+  },
+  {
+    name: "Trainer Rohan Patil",
+    role: "Hypertrophy & Physique Consultant",
+    specialization: "High-Density Muscle Construction, Rigid Progression Guides",
+    experience: "5+ Years Certified",
+    image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=600", // Muscular trainer in blue t-shirt posing in front of mirror
+    bio: "Rohan applies extreme physical coaching protocols, guiding high-intensity sets and calibrating diet structures to construct athletic frames.",
   },
 ];
