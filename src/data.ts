@@ -5,7 +5,7 @@ export const GYM_CONTACT = {
   phone: "+91 90824 90649",
   whatsappNumber: "919082490649",
   email: "info@fitvibesgym.com",
-  instagramUrl: "https://www.instagram.com/fitvibesgym_official", // Premium-looking Instagram link
+  instagramUrl: "https://www.instagram.com/fitvibesgym", // Premium-looking Instagram link
   mapsUrl: "https://maps.google.com/?q=FitVibes+Gym+Gaondevi+Maidan+Near+Fish+Market+Opposite+Station+Road+Kalwa+West+Thane+Maharashtra+400605",
   address: {
     line1: "FitVibes Gym",
