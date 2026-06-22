@@ -235,12 +235,6 @@ export const GALLERY_PHOTOS = [
     image: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&q=80&w=800",
   },
   {
-    id: 2,
-    title: "Dumbbell Assembly Station",
-    category: "Equipment",
-    image: "https://images.unsplash.com/photo-1637666062717-1c6bcab4a4ed?auto=format&fit=crop&q=80&w=800",
-  },
-  {
     id: 3,
     title: "BodyShape Premium Treadmills",
     category: "BodyShape",
