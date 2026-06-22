@@ -1,14 +1,42 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, ChangeEvent } from "react";
 import { TRANSFORMATIONS, TransformationItem } from "../data";
-import { ChevronLeft, ChevronRight, Scale, Sparkles, TrendingDown, Weight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Scale, Sparkles, TrendingDown, Weight, Upload, Trash2, Info } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { getUserImage, saveUserImage, deleteUserImage } from "../utils/db";
 
 // Individual Slider component to manage its own interactive drag coordinates
 function BeforeAfterSlider({ item }: { item: TransformationItem }) {
   const [sliderPos, setSliderPos] = useState(50); // percentage 0-100
   const containerRef = useRef<HTMLDivElement>(null);
-  const isDraggingRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
 
+  // States to hold the custom uploaded images from IndexedDB
+  const [customBefore, setCustomBefore] = useState<string | null>(null);
+  const [customAfter, setCustomAfter] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Load custom images from IndexedDB when item ID changes
+  useEffect(() => {
+    let active = true;
+    async function loadCustomImages() {
+      const beforeKey = `custom_before_${item.id}`;
+      const afterKey = `custom_after_${item.id}`;
+      const [beforeData, afterData] = await Promise.all([
+        getUserImage(beforeKey),
+        getUserImage(afterKey),
+      ]);
+      if (active) {
+        setCustomBefore(beforeData);
+        setCustomAfter(afterData);
+      }
+    }
+    loadCustomImages();
+    return () => {
+      active = false;
+    };
+  }, [item.id]);
+
+  // Handle move logic
   const handleMove = (clientX: number) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
@@ -17,39 +45,125 @@ function BeforeAfterSlider({ item }: { item: TransformationItem }) {
     setSliderPos(percentage);
   };
 
-  const handleTouchMove = (e: TouchEvent) => {
-    if (!isDraggingRef.current) return;
-    handleMove(e.touches[0].clientX);
-  };
+  useEffect(() => {
+    if (!isDragging) return;
 
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDraggingRef.current) return;
-    handleMove(e.clientX);
-  };
+    const onMouseMove = (e: MouseEvent) => {
+      handleMove(e.clientX);
+    };
 
-  const handleMouseUp = () => {
-    isDraggingRef.current = false;
-    document.removeEventListener("mousemove", handleMouseMove);
-    document.removeEventListener("mouseup", handleMouseUp);
-  };
+    const onMouseUp = () => {
+      setIsDragging(false);
+    };
 
-  const handleTouchEnd = () => {
-    isDraggingRef.current = false;
-    document.removeEventListener("touchmove", handleTouchMove);
-    document.removeEventListener("touchend", handleTouchEnd);
-  };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        handleMove(e.touches[0].clientX);
+      }
+    };
 
-  const startDragging = (clientX: number, isTouch: boolean) => {
-    isDraggingRef.current = true;
-    if (isTouch) {
-      document.addEventListener("touchmove", handleTouchMove, { passive: true });
-      document.addEventListener("touchend", handleTouchEnd);
-    } else {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-    }
+    const onTouchEnd = () => {
+      setIsDragging(false);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd);
+
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [isDragging]);
+
+  const startDragging = (clientX: number) => {
+    setIsDragging(true);
     handleMove(clientX);
   };
+
+  const handleImageUpload = (e: ChangeEvent<HTMLInputElement>, type: "before" | "after") => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const base64 = event.target?.result as string;
+      if (base64) {
+        const key = `custom_${type}_${item.id}`;
+        await saveUserImage(key, base64);
+        if (type === "before") {
+          setCustomBefore(base64);
+        } else {
+          setCustomAfter(base64);
+        }
+      }
+      setIsUploading(false);
+    };
+    reader.onerror = () => {
+      setIsUploading(false);
+      console.error("Error loading file content");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleReset = async () => {
+    const beforeKey = `custom_before_${item.id}`;
+    const afterKey = `custom_after_${item.id}`;
+    await Promise.all([
+      deleteUserImage(beforeKey),
+      deleteUserImage(afterKey)
+    ]);
+    setCustomBefore(null);
+    setCustomAfter(null);
+    setSaveStatus({ type: null, message: "" });
+  };
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<{ type: "success" | "error" | null; message: string }>({ type: null, message: "" });
+
+  const handleSaveAsDefault = async () => {
+    setIsSaving(true);
+    setSaveStatus({ type: null, message: "" });
+    try {
+      const res = await fetch("/api/save-defaults", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          beforeImage: customBefore || item.beforeImage,
+          afterImage: customAfter || item.afterImage,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSaveStatus({
+          type: "success",
+          message: "Saved natively! The uploaded photos are now hardcoded as the permanent global default for Rohan Patil on this server."
+        });
+      } else {
+        setSaveStatus({
+          type: "error",
+          message: "Failed to save: " + (data.error || "Unknown server error")
+        });
+      }
+    } catch (err: any) {
+      console.error(err);
+      setSaveStatus({
+        type: "error",
+        message: "Failed to connect to backend server: " + err.message
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const beforeSrc = customBefore || item.beforeImage;
+  const afterSrc = customAfter || item.afterImage;
 
   return (
     <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 items-center">
@@ -57,55 +171,160 @@ function BeforeAfterSlider({ item }: { item: TransformationItem }) {
       <div className="lg:col-span-7 w-full">
         <div
           ref={containerRef}
-          onMouseDown={(e) => startDragging(e.clientX, false)}
-          onTouchStart={(e) => startDragging(e.touches[0].clientX, true)}
+          onMouseDown={(e) => startDragging(e.clientX)}
+          onTouchStart={(e) => startDragging(e.touches[0].clientX)}
           className="relative w-full aspect-square sm:aspect-[4/3] rounded-lg overflow-hidden cursor-ew-resize border border-white/10 select-none shadow-2xl bg-dark-secondary"
         >
-          {/* BEFORE: base layer */}
+          {/* AFTER Image (Always rendered in the background, fully visible on the right of the handle) */}
           <div className="absolute inset-0 w-full h-full">
             <img
-              src={item.beforeImage}
-              alt="State before preparation"
+              src={afterSrc}
+              alt="Resulting fit state"
               className="w-full h-full object-cover select-none pointer-events-none"
               referrerPolicy="no-referrer"
             />
-            {/* Label */}
-            <div className="absolute bottom-4 left-4 bg-black/85 px-4 py-1.5 rounded-sm border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white uppercase select-none z-10">
-              BEFORE
-            </div>
-          </div>
-
-          {/* AFTER: clip/reveal layer */}
-          <div
-            className="absolute inset-0 w-full h-full overflow-hidden"
-            style={{ width: `${sliderPos}%` }}
-          >
-            <img
-              src={item.afterImage}
-              alt="Resulting fit state"
-              className="absolute inset-0 w-full h-full object-cover max-w-none select-none pointer-events-none"
-              style={{ width: containerRef.current?.getBoundingClientRect().width }}
-              referrerPolicy="no-referrer"
-            />
-            {/* Label */}
+            {/* Label - AFTER is on the right side */}
             <div className="absolute bottom-4 right-4 bg-gold px-4 py-1.5 rounded-sm text-[10px] font-mono font-bold tracking-widest text-black uppercase select-none z-10">
               AFTER
             </div>
           </div>
 
+          {/* BEFORE Image (Clipped layer rendered in the foreground, only visible on the left of the handle) */}
+          <div
+            className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none"
+            style={{ clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)` }}
+          >
+            <img
+              src={beforeSrc}
+              alt="State before preparation"
+              className="w-full h-full object-cover select-none pointer-events-none"
+              referrerPolicy="no-referrer"
+            />
+            {/* Label - BEFORE is on the left side */}
+            <div className="absolute bottom-4 left-4 bg-black/85 px-4 py-1.5 rounded-sm border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white uppercase select-none z-10">
+              BEFORE
+            </div>
+          </div>
+
           {/* Active Split Handle Bar */}
           <div
-            className="absolute top-0 bottom-0 w-1 bg-gold cursor-ew-resize z-20"
+            className="absolute top-0 bottom-0 w-1 bg-gold cursor-ew-resize z-20 pointer-events-none"
             style={{ left: `${sliderPos}%` }}
           >
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-sm bg-[#050505] border border-gold shadow-lg flex items-center justify-center pointer-events-none">
-              <Scale className="w-4 h-4 text-gold shrink-0" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-sm bg-[#050505] border border-gold shadow-lg flex items-center justify-center">
+              <Scale className="w-4 h-4 text-gold shrink-0 animate-pulse" />
             </div>
           </div>
         </div>
         <p className="text-center font-mono text-[10px] sm:text-xs text-gray-500 mt-4 tracking-wider uppercase">
           ← DRAG HANDLE TO REVEAL TRANSFORMATION →
         </p>
+
+        {/* Dynamic Client Image Personalization Panel */}
+        <div id={`personalization-panel-${item.id}`} className="mt-8 bg-[#181818] border border-white/5 rounded-lg p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="w-4.5 h-4.5 text-gold" />
+            <h4 className="font-display font-black text-xs sm:text-sm text-white uppercase tracking-widest">
+              Instant Transformation Uploader
+            </h4>
+          </div>
+          <p className="font-sans text-[11px] sm:text-xs text-[#BDBDBD] mb-4 leading-relaxed font-light">
+            Do you want to apply Rohan's real physical transformation photos? Simply drag-and-drop or upload them below to experience the high-contrast sliding visual comparison in real-time.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Before Upload Slot */}
+            <div className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-md p-5 text-center bg-white/[0.01] transition-all duration-250 ${customBefore ? 'border-green-500/30' : 'border-white/10 hover:border-gold/50'}`}>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUpload(e, "before")}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                aria-label={`Upload Before Photo for ${item.name}`}
+              />
+              <Upload className={`w-5 h-5 mb-2 transition-colors ${customBefore ? 'text-green-500' : 'text-gray-500 group-hover:text-gold'}`} />
+              <span className="font-mono text-[10px] text-white font-bold uppercase tracking-wider block mb-1">
+                Before Photo Slot
+              </span>
+              <span className="text-[10px] text-gray-500 block">
+                {customBefore ? "✓ Saved successfully" : "Click / Drag Image"}
+              </span>
+            </div>
+
+            {/* After Upload Slot */}
+            <div className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-md p-5 text-center bg-white/[0.01] transition-all duration-250 ${customAfter ? 'border-green-500/30' : 'border-white/10 hover:border-gold/50'}`}>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUpload(e, "after")}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                aria-label={`Upload After Photo for ${item.name}`}
+              />
+              <Upload className={`w-5 h-5 mb-2 transition-colors ${customAfter ? 'text-green-500' : 'text-gray-500 group-hover:text-gold'}`} />
+              <span className="font-mono text-[10px] text-white font-bold uppercase tracking-wider block mb-1">
+                After Photo Slot
+              </span>
+              <span className="text-[10px] text-gray-500 block">
+                {customAfter ? "✓ Saved successfully" : "Click / Drag Image"}
+              </span>
+            </div>
+          </div>
+
+          {(customBefore || customAfter) && (
+            <div className="flex flex-col gap-4 mt-4 border-t border-white/5 pt-4">
+              {item.id === "trans_2" && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start gap-2 bg-gold/5 border border-gold/10 p-3 rounded-md">
+                    <Info className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                    <span className="font-sans text-[11px] text-[#BDBDBD] leading-relaxed">
+                      <strong>Admin Action:</strong> Because you uploaded your actual images for <strong>Rohan Patil's Transformation</strong>, you can lock them in natively as the permanent global default in the codebase! This means every visitor will see these images instantly when visiting this website, without needing to upload anything.
+                    </span>
+                  </div>
+
+                  {saveStatus.type && (
+                    <div className={`p-3 rounded-md border text-[11px] font-sans ${
+                      saveStatus.type === "success" 
+                        ? "bg-green-500/10 border-green-500/35 text-green-400" 
+                        : "bg-red-500/10 border-red-500/35 text-red-400"
+                    }`}>
+                      {saveStatus.message}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={handleSaveAsDefault}
+                      disabled={isSaving}
+                      className="flex items-center gap-1.5 px-4 py-2 bg-gold text-black hover:bg-gold/90 border border-gold rounded-sm font-mono text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {isSaving ? "Saving..." : "Lock Natively as Global Default"}
+                    </button>
+                    
+                    <button
+                      onClick={handleReset}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 rounded-sm font-mono text-[9px] text-red-400 font-bold uppercase tracking-widest transition-all cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Reset to System Default
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {item.id !== "trans_2" && (
+                <div className="flex justify-end">
+                  <button
+                    onClick={handleReset}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 rounded-sm font-mono text-[9px] text-red-400 font-bold uppercase tracking-widest transition-all cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Reset Slide to Default
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Structured Stats Description Panel */}

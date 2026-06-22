@@ -1,4 +1,5 @@
 // Structured data for FitVibes Gym website to keep React code clean and maintainable.
+import { ROHAN_BEFORE_BASE64, ROHAN_AFTER_BASE64 } from "./rohan_images";
 
 export const GYM_CONTACT = {
   phone: "+91 90824 90649",
@@ -290,8 +291,8 @@ export const TRANSFORMATIONS: TransformationItem[] = [
     weightBefore: "61 kg",
     weightAfter: "75 kg",
     goalAchieved: "Hypertrophy & Heavy Bulk",
-    beforeImage: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=600", // Lean tall profile
-    afterImage: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=600", // Muscular trainer in blue activewear in front of mirror
+    beforeImage: ROHAN_BEFORE_BASE64 || "https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&q=80&w=600", // South Asian gym athlete in blue activewear
+    afterImage: ROHAN_AFTER_BASE64 || "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=600", // Muscular trainer in blue activewear in front of mirror
   },
   {
     id: "trans_3",
@@ -363,7 +364,7 @@ export const GYM_COACHES: CoachProfile[] = [
     role: "Hypertrophy & Physique Consultant",
     specialization: "High-Density Muscle Construction, Rigid Progression Guides",
     experience: "5+ Years Certified",
-    image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=600", // Muscular trainer in blue t-shirt posing in front of mirror
+    image: ROHAN_AFTER_BASE64 || "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&q=80&w=600", // Muscular trainer in blue t-shirt posing in front of mirror
     bio: "Rohan applies extreme physical coaching protocols, guiding high-intensity sets and calibrating diet structures to construct athletic frames.",
   },
 ];
